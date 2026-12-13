@@ -4,30 +4,55 @@ import android.os.LocaleList
 import java.util.Locale
 
 /**
- * The app's language: English by default, Korean when the device language is Korean.
- *
- * User-facing text is written in place as [tr]("English", "한국어"), so both languages stay next to each other
- * and plain JVM code (routines, nudges, cards) can be localized without a Context. Unit tests run in Korean
- * (`user.language=ko` in app/build.gradle.kts), so existing assertions keep their Korean text.
+ * App language: English, Korean, and Simplified Chinese.
  */
 object Lang {
     @Volatile
     var korean: Boolean = isKorean(Locale.getDefault())
 
-    /** Follows [locales]' first language; called at startup and when the configuration changes. */
+    @Volatile
+    var chinese: Boolean = isChinese(Locale.getDefault())
+
+    /** Follows the first system language. */
     fun update(locales: LocaleList) {
-        val locale = locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
+        val locale = locales.takeIf { !it.isEmpty }?.get(0)
+            ?: Locale.getDefault()
+
         korean = isKorean(locale)
+        chinese = isChinese(locale)
     }
 
-    fun isKorean(locale: Locale): Boolean = locale.language == "ko"
+    fun isKorean(locale: Locale): Boolean =
+        locale.language == "ko"
 
-    /** The language's English name, for instructions to the model. */
-    val name: String get() = if (korean) "Korean" else "English"
+    fun isChinese(locale: Locale): Boolean =
+        locale.language == "zh"
 
-    /** The language tag the model is told to answer in when the user's own words do not settle it. */
-    val tag: String get() = if (korean) "ko" else "en"
+    /** Language name for AI instructions. */
+    val name: String
+        get() = when {
+            chinese -> "Chinese"
+            korean -> "Korean"
+            else -> "English"
+        }
+
+    /** Language tag for AI instructions. */
+    val tag: String
+        get() = when {
+            chinese -> "zh-CN"
+            korean -> "ko"
+            else -> "en"
+        }
 }
 
-/** [en], or [ko] when the app runs in Korean. */
-fun tr(en: String, ko: String): String = if (Lang.korean) ko else en
+/** Original English/Korean translation function. */
+fun tr(en: String, ko: String): String =
+    if (Lang.korean) ko else en
+
+/** English/Korean/Chinese translation function. */
+fun tr(en: String, ko: String, zh: String): String =
+    when {
+        Lang.chinese -> zh
+        Lang.korean -> ko
+        else -> en
+    }
