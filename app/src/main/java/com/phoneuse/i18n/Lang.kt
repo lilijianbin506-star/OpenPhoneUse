@@ -43,7 +43,7 @@ object Lang {
             korean -> "ko"
             else -> "en"
         }
-}
+
 
 /** Original English/Korean translation function. */
 fun tr(en: String, ko: String): String =
